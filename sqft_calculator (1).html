@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>SqFt Calculator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --teal: #1a6b7a;
+    --teal-dark: #154f5c;
+    --orange: #f47c45;
+    --orange-dark: #d9622c;
+    --bg: #f0f4f5;
+    --white: #ffffff;
+    --border: #c8dde0;
+    --text: #1a2a2e;
+    --label-bg: #1a6b7a;
+    --sum-bg: #eaf4f6;
+    --green: #27ae60;
+    --row-alt: #f7fbfc;
+    --direct-col: #f0fff4;
+    --direct-border: #a8dbb5;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    width: 100%;
+    background: var(--teal-dark);
+    padding: 14px 16px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .topbar-title { color: #fff; font-size: 17px; font-weight: 700; letter-spacing: 0.3px; }
+  .topbar-sub { color: rgba(255,255,255,0.6); font-size: 12px; margin-left: auto; }
+
+  /* UNIT DROPDOWNS */
+  .unit-row {
+    width: 100%;
+    display: flex;
+    gap: 10px;
+    padding: 12px 12px 8px;
+    background: var(--white);
+    border-bottom: 1.5px solid var(--border);
+  }
+  .unit-select {
+    flex: 1;
+    padding: 12px 10px;
+    border-radius: 10px;
+    border: none;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    appearance: none;
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 18px;
+  }
+  .unit-select.teal {
+    background-color: var(--teal); color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  }
+  .unit-select.orange {
+    background-color: var(--orange); color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  }
+
+  /* TABLE WRAPPER */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    background: var(--white);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 340px;
+  }
+
+  thead tr { background: var(--label-bg); }
+  thead th {
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 10px 4px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  thead th.direct-head { background: #27ae60; }
+
+  tbody tr { border-bottom: 1px solid var(--border); }
+  tbody tr:nth-child(even) { background: var(--row-alt); }
+  tbody tr:nth-child(odd)  { background: var(--white); }
+
+  td {
+    padding: 6px 3px;
+    text-align: center;
+    vertical-align: middle;
+    font-size: 13px;
+  }
+  td.sn {
+    color: var(--teal-dark);
+    font-weight: 700;
+    font-size: 14px;
+    width: 26px;
+    min-width: 26px;
+  }
+  td input {
+    width: 100%;
+    min-width: 46px;
+    padding: 8px 3px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    text-align: center;
+    color: var(--text);
+    background: #fff;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  td input:focus { border-color: var(--teal); }
+
+  /* direct sqft input — green tint */
+  td.direct-cell input {
+    border-color: var(--direct-border);
+    background: var(--direct-col);
+  }
+  td.direct-cell input:focus { border-color: var(--green); }
+
+  td.total-ft { font-weight: 700; color: var(--teal-dark); font-size: 13.5px; }
+
+  /* OR divider between L×W and direct */
+  .or-divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 2px;
+  }
+  .or-divider span {
+    font-size: 10px;
+    font-weight: 800;
+    color: #aaa;
+    border: 1.5px solid #ddd;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* DELETE BUTTON */
+  .del-btn {
+    background: none;
+    border: none;
+    color: #e74c3c;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 4px 5px;
+    border-radius: 6px;
+    line-height: 1;
+  }
+  .del-btn:active { background: #fde8e8; }
+
+  /* SUM BAR */
+  .sum-bar {
+    width: 100%;
+    background: var(--sum-bg);
+    border-top: 2px solid var(--teal);
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sum-bar .lbl { font-size: 13px; color: #4a7a84; font-weight: 600; }
+  .sum-bar .val { font-size: 19px; font-weight: 800; color: var(--teal-dark); }
+
+  /* RATE + PRICE SECTION */
+  .price-section {
+    width: 100%;
+    background: #fff8f4;
+    border-top: 2px solid var(--orange);
+    padding: 14px 16px;
+  }
+  .price-section .ps-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--orange-dark);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 10px;
+  }
+  .rate-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .rate-row label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .rate-input {
+    flex: 1;
+    padding: 11px 12px;
+    border: 2px solid #f4c4a5;
+    border-radius: 10px;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--orange-dark);
+    background: #fff;
+    outline: none;
+    text-align: center;
+    transition: border-color 0.15s;
+  }
+  .rate-input:focus { border-color: var(--orange); }
+  .rate-input::placeholder { color: #ccc; font-weight: 400; }
+
+  /* TOTAL PRICE BANNER */
+  .price-banner {
+    background: linear-gradient(135deg, var(--orange), var(--orange-dark));
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .price-banner .pb-left .pb-label { color: rgba(255,255,255,0.85); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .price-banner .pb-left .pb-sub   { color: rgba(255,255,255,0.65); font-size: 11px; margin-top: 2px; }
+  .price-banner .pb-right .pb-price { color: #fff; font-size: 26px; font-weight: 800; line-height: 1; }
+  .price-banner .pb-right .pb-area  { color: rgba(255,255,255,0.75); font-size: 12px; margin-top: 3px; text-align: right; }
+
+  /* BUTTONS */
+  .btn-row {
+    width: 100%;
+    display: flex;
+    gap: 10px;
+    padding: 12px 12px 8px;
+    background: var(--white);
+    border-top: 1.5px solid var(--border);
+  }
+  .nav-row {
+    width: 100%;
+    display: flex;
+    gap: 10px;
+    padding: 8px 12px 20px;
+    background: var(--white);
+  }
+  .btn {
+    flex: 1;
+    padding: 14px 0;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: filter 0.15s, transform 0.1s;
+    letter-spacing: 0.2px;
+  }
+  .btn:active { transform: scale(0.97); filter: brightness(0.92); }
+  .btn-teal    { background: var(--teal); color: #fff; }
+  .btn-outline { background: transparent; color: var(--teal); border: 2px solid var(--teal); }
+  .btn-orange  { background: var(--orange); color: #fff; }
+  .btn-back    { background: transparent; color: var(--teal); border: 2px solid var(--teal); }
+
+  /* TOAST */
+  #toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--green);
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 24px;
+    font-size: 14px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+    white-space: nowrap;
+    z-index: 999;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <svg width="20" height="20" fill="none" stroke="white" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+  <span class="topbar-title">SqFt Calculator</span>
+  <span class="topbar-sub">with Price</span>
+</div>
+
+<!-- UNIT SELECTORS -->
+<div class="unit-row">
+  <select id="lengthUnit" class="unit-select teal" onchange="recalcAll()">
+    <option value="inch">Inch</option>
+    <option value="cm">Cm</option>
+    <option value="feet">Feet</option>
+    <option value="meter">Meter</option>
+  </select>
+  <select id="widthUnit" class="unit-select orange" onchange="recalcAll()">
+    <option value="feet" selected>Feet</option>
+    <option value="inch">Inch</option>
+    <option value="cm">Cm</option>
+    <option value="meter">Meter</option>
+  </select>
+</div>
+
+<!-- TABLE -->
+<div class="table-wrap">
+  <table id="calcTable">
+    <thead>
+      <tr>
+        <th style="width:26px">SN</th>
+        <th>Length</th>
+        <th>Width</th>
+        <th style="width:36px">Qt</th>
+        <th>ft²</th>
+        <th class="direct-head" style="width:64px">Direct<br>ft²</th>
+        <th style="width:26px"></th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+</div>
+
+<!-- SUM BAR -->
+<div class="sum-bar">
+  <span class="lbl">Sum Total</span>
+  <span class="val" id="sumFt">0.0000 ft²</span>
+</div>
+
+<!-- RATE + PRICE SECTION -->
+<div class="price-section">
+  <div class="ps-title">Price Calculation</div>
+  <div class="rate-row">
+    <label>Rate (₹/ft²)</label>
+    <input type="number" inputmode="decimal" class="rate-input" id="globalRate" placeholder="Enter rate" oninput="recalcAll()" />
+  </div>
+  <div class="price-banner">
+    <div class="pb-left">
+      <div class="pb-label">Total Price</div>
+      <div class="pb-sub" id="bannerFormula">0.0000 ft² × ₹0</div>
+    </div>
+    <div class="pb-right">
+      <div class="pb-price" id="bannerPrice">₹0</div>
+      <div class="pb-area" id="bannerArea">0.0000 ft²</div>
+    </div>
+  </div>
+</div>
+
+<!-- ACTION BUTTONS -->
+<div class="btn-row">
+  <button class="btn btn-teal" onclick="addRow()">+ Add Row</button>
+  <button class="btn btn-outline" onclick="copyPrevious()">Copy Previous</button>
+</div>
+<div class="nav-row">
+  <button class="btn btn-back" onclick="clearAll()">Clear All</button>
+  <button class="btn btn-orange" onclick="saveData()">Save</button>
+</div>
+
+<div id="toast">✓ Saved!</div>
+
+<script>
+let rows = [];
+let rowCount = 0;
+
+function toFeet(val, unit) {
+  const v = parseFloat(val) || 0;
+  switch(unit) {
+    case 'inch':  return v / 12;
+    case 'cm':    return v / 30.48;
+    case 'feet':  return v;
+    case 'meter': return v * 3.28084;
+    default:      return v;
+  }
+}
+
+function addRow(data) {
+  rowCount++;
+  const id = rowCount;
+  rows.push({ id });
+  renderTable();
+  if (data) {
+    setTimeout(() => {
+      const le = document.getElementById(`len_${id}`);
+      const wi = document.getElementById(`wid_${id}`);
+      const qt = document.getElementById(`qt_${id}`);
+      const di = document.getElementById(`dir_${id}`);
+      if (le) le.value = data.len  || '';
+      if (wi) wi.value = data.wid  || '';
+      if (qt) qt.value = data.qt   || '1';
+      if (di) di.value = data.dir  || '';
+      recalcAll();
+    }, 10);
+  }
+}
+
+function deleteRow(id) {
+  rows = rows.filter(r => r.id !== id);
+  renderTable();
+}
+
+function renderTable() {
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+  rows.forEach((row, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="sn">${idx + 1}</td>
+      <td><input type="number" inputmode="decimal" id="len_${row.id}" placeholder="0" oninput="onLenWid(${row.id})" /></td>
+      <td><input type="number" inputmode="decimal" id="wid_${row.id}" placeholder="0" oninput="onLenWid(${row.id})" /></td>
+      <td><input type="number" inputmode="numeric"  id="qt_${row.id}"  value="1" min="1" oninput="onLenWid(${row.id})" style="min-width:32px" /></td>
+      <td class="total-ft" id="tft_${row.id}">—</td>
+      <td class="direct-cell"><input type="number" inputmode="decimal" id="dir_${row.id}" placeholder="ft²" oninput="onDirect(${row.id})" /></td>
+      <td><button class="del-btn" onclick="deleteRow(${row.id})">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  recalcAll();
+}
+
+// When L×W×Qt changes → clear direct input, recalc
+function onLenWid(id) {
+  const di = document.getElementById(`dir_${id}`);
+  if (di) di.value = '';
+  recalcAll();
+}
+
+// When direct ft² is entered → clear L and W, recalc
+function onDirect(id) {
+  const le = document.getElementById(`len_${id}`);
+  const wi = document.getElementById(`wid_${id}`);
+  if (le) le.value = '';
+  if (wi) wi.value = '';
+  recalcAll();
+}
+
+function recalcAll() {
+  const lu   = document.getElementById('lengthUnit').value;
+  const wu   = document.getElementById('widthUnit').value;
+  const rate = parseFloat(document.getElementById('globalRate').value) || 0;
+  let totalFt = 0;
+
+  rows.forEach(row => {
+    const dirVal = document.getElementById(`dir_${row.id}`)?.value;
+    let ft2 = 0;
+
+    if (dirVal && parseFloat(dirVal) > 0) {
+      // Direct sqft entry
+      ft2 = parseFloat(dirVal);
+    } else {
+      const lenVal = document.getElementById(`len_${row.id}`)?.value || 0;
+      const widVal = document.getElementById(`wid_${row.id}`)?.value || 0;
+      const qt     = parseFloat(document.getElementById(`qt_${row.id}`)?.value) || 1;
+      const lenFt  = toFeet(lenVal, lu);
+      const widFt  = toFeet(widVal, wu);
+      ft2 = lenFt * widFt * qt;
+    }
+
+    totalFt += ft2;
+    const tftEl = document.getElementById(`tft_${row.id}`);
+    if (tftEl) tftEl.textContent = ft2 > 0 ? ft2.toFixed(4) : '—';
+  });
+
+  const totalPrice = totalFt * rate;
+
+  document.getElementById('sumFt').textContent = totalFt.toFixed(4) + ' ft²';
+
+  document.getElementById('bannerArea').textContent    = totalFt.toFixed(4) + ' ft²';
+  document.getElementById('bannerFormula').textContent = totalFt.toFixed(4) + ' ft² × ₹' + (rate || 0);
+  document.getElementById('bannerPrice').textContent   = '₹' + totalPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+}
+
+function copyPrevious() {
+  if (rows.length === 0) { addRow(); return; }
+  const lastId = rows[rows.length - 1].id;
+  addRow({
+    len: document.getElementById(`len_${lastId}`)?.value || '',
+    wid: document.getElementById(`wid_${lastId}`)?.value || '',
+    qt:  document.getElementById(`qt_${lastId}`)?.value  || '1',
+    dir: document.getElementById(`dir_${lastId}`)?.value || '',
+  });
+}
+
+function clearAll() {
+  if (!confirm('Clear all rows?')) return;
+  rows = []; rowCount = 0;
+  document.getElementById('globalRate').value = '';
+  renderTable();
+}
+
+function saveData() {
+  try {
+    const snapshot = rows.map(row => ({
+      len: document.getElementById(`len_${row.id}`)?.value || '',
+      wid: document.getElementById(`wid_${row.id}`)?.value || '',
+      qt:  document.getElementById(`qt_${row.id}`)?.value  || '1',
+      dir: document.getElementById(`dir_${row.id}`)?.value || '',
+    }));
+    localStorage.setItem('sqft_data', JSON.stringify({
+      rows: snapshot,
+      lu:   document.getElementById('lengthUnit').value,
+      wu:   document.getElementById('widthUnit').value,
+      rate: document.getElementById('globalRate').value,
+    }));
+  } catch(e) {}
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function loadSaved() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('sqft_data'));
+    if (saved && saved.rows && saved.rows.length) {
+      document.getElementById('lengthUnit').value = saved.lu   || 'inch';
+      document.getElementById('widthUnit').value  = saved.wu   || 'feet';
+      document.getElementById('globalRate').value = saved.rate || '';
+      saved.rows.forEach(r => addRow(r));
+      return;
+    }
+  } catch(e) {}
+  addRow(); addRow(); addRow();
+}
+
+loadSaved();
+</script>
+</body>
+</html>
