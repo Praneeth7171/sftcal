@@ -3,7 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>SqFt Calculator</title>
+<title>SqFt Calculator – Ganesh Granites</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
@@ -33,7 +35,6 @@
     align-items: center;
   }
 
-  /* TOP BAR */
   .topbar {
     width: 100%;
     background: var(--teal-dark);
@@ -45,7 +46,6 @@
   .topbar-title { color: #fff; font-size: 17px; font-weight: 700; letter-spacing: 0.3px; }
   .topbar-sub { color: rgba(255,255,255,0.6); font-size: 12px; margin-left: auto; }
 
-  /* UNIT DROPDOWNS */
   .unit-row {
     width: 100%;
     display: flex;
@@ -76,7 +76,6 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   }
 
-  /* TABLE WRAPPER */
   .table-wrap {
     width: 100%;
     overflow-x: auto;
@@ -84,12 +83,7 @@
     background: var(--white);
   }
 
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    min-width: 340px;
-  }
-
+  table { width: 100%; border-collapse: collapse; min-width: 340px; }
   thead tr { background: var(--label-bg); }
   thead th {
     color: #fff;
@@ -135,7 +129,6 @@
   }
   td input:focus { border-color: var(--teal); }
 
-  /* direct sqft input — green tint */
   td.direct-cell input {
     border-color: var(--direct-border);
     background: var(--direct-col);
@@ -144,28 +137,6 @@
 
   td.total-ft { font-weight: 700; color: var(--teal-dark); font-size: 13.5px; }
 
-  /* OR divider between L×W and direct */
-  .or-divider {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 2px;
-  }
-  .or-divider span {
-    font-size: 10px;
-    font-weight: 800;
-    color: #aaa;
-    border: 1.5px solid #ddd;
-    border-radius: 50%;
-    width: 20px;
-    height: 20px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  /* DELETE BUTTON */
   .del-btn {
     background: none;
     border: none;
@@ -178,7 +149,6 @@
   }
   .del-btn:active { background: #fde8e8; }
 
-  /* SUM BAR */
   .sum-bar {
     width: 100%;
     background: var(--sum-bg);
@@ -191,7 +161,6 @@
   .sum-bar .lbl { font-size: 13px; color: #4a7a84; font-weight: 600; }
   .sum-bar .val { font-size: 19px; font-weight: 800; color: var(--teal-dark); }
 
-  /* RATE + PRICE SECTION */
   .price-section {
     width: 100%;
     background: #fff8f4;
@@ -212,12 +181,7 @@
     gap: 10px;
     margin-bottom: 12px;
   }
-  .rate-row label {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--text);
-    white-space: nowrap;
-  }
+  .rate-row label { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; }
   .rate-input {
     flex: 1;
     padding: 11px 12px;
@@ -234,7 +198,6 @@
   .rate-input:focus { border-color: var(--orange); }
   .rate-input::placeholder { color: #ccc; font-weight: 400; }
 
-  /* TOTAL PRICE BANNER */
   .price-banner {
     background: linear-gradient(135deg, var(--orange), var(--orange-dark));
     border-radius: 12px;
@@ -248,7 +211,6 @@
   .price-banner .pb-right .pb-price { color: #fff; font-size: 26px; font-weight: 800; line-height: 1; }
   .price-banner .pb-right .pb-area  { color: rgba(255,255,255,0.75); font-size: 12px; margin-top: 3px; text-align: right; }
 
-  /* BUTTONS */
   .btn-row {
     width: 100%;
     display: flex;
@@ -280,8 +242,8 @@
   .btn-outline { background: transparent; color: var(--teal); border: 2px solid var(--teal); }
   .btn-orange  { background: var(--orange); color: #fff; }
   .btn-back    { background: transparent; color: var(--teal); border: 2px solid var(--teal); }
+  .btn-green   { background: var(--green); color: #fff; }
 
-  /* TOAST */
   #toast {
     position: fixed;
     bottom: 80px;
@@ -300,6 +262,73 @@
     z-index: 999;
   }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Modal overlay for invoice name/notes */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-box {
+    background: #fff;
+    border-radius: 16px;
+    padding: 24px 20px 18px;
+    width: 88%;
+    max-width: 360px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.2);
+  }
+  .modal-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--teal-dark);
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .modal-field {
+    margin-bottom: 12px;
+  }
+  .modal-field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 5px;
+  }
+  .modal-field input, .modal-field textarea {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    font-family: inherit;
+    resize: none;
+  }
+  .modal-field input:focus, .modal-field textarea:focus { border-color: var(--teal); }
+  .modal-btns {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .modal-btns button {
+    flex: 1;
+    padding: 13px 0;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .modal-cancel { background: #f0f4f5; color: #666; }
+  .modal-confirm { background: var(--teal); color: #fff; }
 </style>
 </head>
 <body>
@@ -308,21 +337,21 @@
 <div class="topbar">
   <svg width="20" height="20" fill="none" stroke="white" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
   <span class="topbar-title">SqFt Calculator</span>
-  <span class="topbar-sub">with Price</span>
+  <span class="topbar-sub">Ganesh Granites</span>
 </div>
 
 <!-- UNIT SELECTORS -->
 <div class="unit-row">
   <select id="lengthUnit" class="unit-select teal" onchange="recalcAll()">
-    <option value="inch">Inch</option>
+    <option value="inch" selected>Inch</option>
     <option value="cm">Cm</option>
     <option value="feet">Feet</option>
     <option value="meter">Meter</option>
   </select>
   <select id="widthUnit" class="unit-select orange" onchange="recalcAll()">
-    <option value="feet" selected>Feet</option>
-    <option value="inch">Inch</option>
+    <option value="inch" selected>Inch</option>
     <option value="cm">Cm</option>
+    <option value="feet">Feet</option>
     <option value="meter">Meter</option>
   </select>
 </div>
@@ -377,18 +406,43 @@
 </div>
 <div class="nav-row">
   <button class="btn btn-back" onclick="clearAll()">Clear All</button>
-  <button class="btn btn-orange" onclick="saveData()">Save</button>
+  <button class="btn btn-green" onclick="openInvoiceModal()">Save & PDF</button>
 </div>
 
-<div id="toast">✓ Saved!</div>
+<!-- INVOICE MODAL -->
+<div class="modal-overlay" id="invoiceModal">
+  <div class="modal-box">
+    <div class="modal-title">📄 Generate Invoice</div>
+    <div class="modal-field">
+      <label>Customer Name</label>
+      <input type="text" id="custName" placeholder="e.g. Ravi Kumar" />
+    </div>
+    <div class="modal-field">
+      <label>Invoice Number</label>
+      <input type="text" id="invNumber" placeholder="e.g. GGM-001" />
+    </div>
+    <div class="modal-field">
+      <label>Notes (optional)</label>
+      <textarea id="invNotes" rows="2" placeholder="Any extra info..."></textarea>
+    </div>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeInvoiceModal()">Cancel</button>
+      <button class="modal-confirm" onclick="generatePDF()">Generate PDF</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast">✓ PDF Generated!</div>
 
 <script>
+// ─── State ──────────────────────────────────────────────────────────────────
 let rows = [];
 let rowCount = 0;
 
+// ─── Unit Conversion ────────────────────────────────────────────────────────
 function toFeet(val, unit) {
   const v = parseFloat(val) || 0;
-  switch(unit) {
+  switch (unit) {
     case 'inch':  return v / 12;
     case 'cm':    return v / 30.48;
     case 'feet':  return v;
@@ -397,31 +451,38 @@ function toFeet(val, unit) {
   }
 }
 
-function addRow(data) {
-  rowCount++;
-  const id = rowCount;
-  rows.push({ id });
-  renderTable();
-  if (data) {
-    setTimeout(() => {
-      const le = document.getElementById(`len_${id}`);
-      const wi = document.getElementById(`wid_${id}`);
-      const qt = document.getElementById(`qt_${id}`);
-      const di = document.getElementById(`dir_${id}`);
-      if (le) le.value = data.len  || '';
-      if (wi) wi.value = data.wid  || '';
-      if (qt) qt.value = data.qt   || '1';
-      if (di) di.value = data.dir  || '';
-      recalcAll();
-    }, 10);
-  }
+// ─── Snapshot all current input values into the rows array ──────────────────
+function snapshotValues() {
+  rows.forEach(row => {
+    row.len = document.getElementById(`len_${row.id}`)?.value || '';
+    row.wid = document.getElementById(`wid_${row.id}`)?.value || '';
+    row.qt  = document.getElementById(`qt_${row.id}`)?.value  || '1';
+    row.dir = document.getElementById(`dir_${row.id}`)?.value || '';
+  });
 }
 
+// ─── Add a new row, preserving all existing data ────────────────────────────
+function addRow(data) {
+  snapshotValues(); // capture current inputs before re-render
+  rowCount++;
+  const id = rowCount;
+  rows.push({ id, len: data?.len || '', wid: data?.wid || '', qt: data?.qt || '1', dir: data?.dir || '' });
+  renderTable();
+  // Focus on the new row's length input
+  setTimeout(() => {
+    const newLen = document.getElementById(`len_${id}`);
+    if (newLen) newLen.focus();
+  }, 50);
+}
+
+// ─── Delete a row ────────────────────────────────────────────────────────────
 function deleteRow(id) {
+  snapshotValues();
   rows = rows.filter(r => r.id !== id);
   renderTable();
 }
 
+// ─── Render the table from the rows array ────────────────────────────────────
 function renderTable() {
   const tbody = document.getElementById('tableBody');
   tbody.innerHTML = '';
@@ -429,11 +490,11 @@ function renderTable() {
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td class="sn">${idx + 1}</td>
-      <td><input type="number" inputmode="decimal" id="len_${row.id}" placeholder="0" oninput="onLenWid(${row.id})" /></td>
-      <td><input type="number" inputmode="decimal" id="wid_${row.id}" placeholder="0" oninput="onLenWid(${row.id})" /></td>
-      <td><input type="number" inputmode="numeric"  id="qt_${row.id}"  value="1" min="1" oninput="onLenWid(${row.id})" style="min-width:32px" /></td>
+      <td><input type="number" inputmode="decimal" id="len_${row.id}" value="${row.len}" placeholder="0" oninput="onLenWid(${row.id})" /></td>
+      <td><input type="number" inputmode="decimal" id="wid_${row.id}" value="${row.wid}" placeholder="0" oninput="onLenWid(${row.id})" /></td>
+      <td><input type="number" inputmode="numeric" id="qt_${row.id}"  value="${row.qt || 1}" min="1" oninput="onLenWid(${row.id})" style="min-width:32px" /></td>
       <td class="total-ft" id="tft_${row.id}">—</td>
-      <td class="direct-cell"><input type="number" inputmode="decimal" id="dir_${row.id}" placeholder="ft²" oninput="onDirect(${row.id})" /></td>
+      <td class="direct-cell"><input type="number" inputmode="decimal" id="dir_${row.id}" value="${row.dir}" placeholder="ft²" oninput="onDirect(${row.id})" /></td>
       <td><button class="del-btn" onclick="deleteRow(${row.id})">✕</button></td>
     `;
     tbody.appendChild(tr);
@@ -441,22 +502,36 @@ function renderTable() {
   recalcAll();
 }
 
-// When L×W×Qt changes → clear direct input, recalc
+// ─── When L×W changes: clear direct, update store, recalc ───────────────────
 function onLenWid(id) {
-  const di = document.getElementById(`dir_${id}`);
-  if (di) di.value = '';
+  const row = rows.find(r => r.id === id);
+  if (row) {
+    row.len = document.getElementById(`len_${id}`)?.value || '';
+    row.wid = document.getElementById(`wid_${id}`)?.value || '';
+    row.qt  = document.getElementById(`qt_${id}`)?.value  || '1';
+    row.dir = '';
+    const di = document.getElementById(`dir_${id}`);
+    if (di) di.value = '';
+  }
   recalcAll();
 }
 
-// When direct ft² is entered → clear L and W, recalc
+// ─── When direct ft² entered: clear L & W, update store, recalc ─────────────
 function onDirect(id) {
-  const le = document.getElementById(`len_${id}`);
-  const wi = document.getElementById(`wid_${id}`);
-  if (le) le.value = '';
-  if (wi) wi.value = '';
+  const row = rows.find(r => r.id === id);
+  if (row) {
+    row.dir = document.getElementById(`dir_${id}`)?.value || '';
+    row.len = '';
+    row.wid = '';
+    const le = document.getElementById(`len_${id}`);
+    const wi = document.getElementById(`wid_${id}`);
+    if (le) le.value = '';
+    if (wi) wi.value = '';
+  }
   recalcAll();
 }
 
+// ─── Recalculate totals ───────────────────────────────────────────────────────
 function recalcAll() {
   const lu   = document.getElementById('lengthUnit').value;
   const wu   = document.getElementById('widthUnit').value;
@@ -464,19 +539,17 @@ function recalcAll() {
   let totalFt = 0;
 
   rows.forEach(row => {
-    const dirVal = document.getElementById(`dir_${row.id}`)?.value;
+    const dirEl  = document.getElementById(`dir_${row.id}`);
+    const dirVal = dirEl ? dirEl.value : row.dir;
     let ft2 = 0;
 
     if (dirVal && parseFloat(dirVal) > 0) {
-      // Direct sqft entry
       ft2 = parseFloat(dirVal);
     } else {
-      const lenVal = document.getElementById(`len_${row.id}`)?.value || 0;
-      const widVal = document.getElementById(`wid_${row.id}`)?.value || 0;
-      const qt     = parseFloat(document.getElementById(`qt_${row.id}`)?.value) || 1;
-      const lenFt  = toFeet(lenVal, lu);
-      const widFt  = toFeet(widVal, wu);
-      ft2 = lenFt * widFt * qt;
+      const lenVal = (document.getElementById(`len_${row.id}`)?.value) || row.len || 0;
+      const widVal = (document.getElementById(`wid_${row.id}`)?.value) || row.wid || 0;
+      const qt     = parseFloat(document.getElementById(`qt_${row.id}`)?.value || row.qt) || 1;
+      ft2 = toFeet(lenVal, lu) * toFeet(widVal, wu) * qt;
     }
 
     totalFt += ft2;
@@ -485,25 +558,21 @@ function recalcAll() {
   });
 
   const totalPrice = totalFt * rate;
-
-  document.getElementById('sumFt').textContent = totalFt.toFixed(4) + ' ft²';
-
-  document.getElementById('bannerArea').textContent    = totalFt.toFixed(4) + ' ft²';
-  document.getElementById('bannerFormula').textContent = totalFt.toFixed(4) + ' ft² × ₹' + (rate || 0);
-  document.getElementById('bannerPrice').textContent   = '₹' + totalPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  document.getElementById('sumFt').textContent        = totalFt.toFixed(4) + ' ft²';
+  document.getElementById('bannerArea').textContent   = totalFt.toFixed(4) + ' ft²';
+  document.getElementById('bannerFormula').textContent= totalFt.toFixed(4) + ' ft² × ₹' + (rate || 0);
+  document.getElementById('bannerPrice').textContent  = '₹' + totalPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 }
 
+// ─── Copy Previous Row ────────────────────────────────────────────────────────
 function copyPrevious() {
   if (rows.length === 0) { addRow(); return; }
-  const lastId = rows[rows.length - 1].id;
-  addRow({
-    len: document.getElementById(`len_${lastId}`)?.value || '',
-    wid: document.getElementById(`wid_${lastId}`)?.value || '',
-    qt:  document.getElementById(`qt_${lastId}`)?.value  || '1',
-    dir: document.getElementById(`dir_${lastId}`)?.value || '',
-  });
+  snapshotValues();
+  const last = rows[rows.length - 1];
+  addRow({ len: last.len, wid: last.wid, qt: last.qt, dir: last.dir });
 }
 
+// ─── Clear All ───────────────────────────────────────────────────────────────
 function clearAll() {
   if (!confirm('Clear all rows?')) return;
   rows = []; rowCount = 0;
@@ -511,40 +580,295 @@ function clearAll() {
   renderTable();
 }
 
-function saveData() {
+// ─── Save to localStorage ────────────────────────────────────────────────────
+function saveToLocal() {
   try {
-    const snapshot = rows.map(row => ({
-      len: document.getElementById(`len_${row.id}`)?.value || '',
-      wid: document.getElementById(`wid_${row.id}`)?.value || '',
-      qt:  document.getElementById(`qt_${row.id}`)?.value  || '1',
-      dir: document.getElementById(`dir_${row.id}`)?.value || '',
-    }));
+    snapshotValues();
     localStorage.setItem('sqft_data', JSON.stringify({
-      rows: snapshot,
+      rows: rows.map(r => ({ len: r.len, wid: r.wid, qt: r.qt, dir: r.dir })),
       lu:   document.getElementById('lengthUnit').value,
       wu:   document.getElementById('widthUnit').value,
       rate: document.getElementById('globalRate').value,
     }));
   } catch(e) {}
-  const t = document.getElementById('toast');
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2000);
 }
 
+// ─── Load from localStorage ───────────────────────────────────────────────────
 function loadSaved() {
   try {
     const saved = JSON.parse(localStorage.getItem('sqft_data'));
     if (saved && saved.rows && saved.rows.length) {
       document.getElementById('lengthUnit').value = saved.lu   || 'inch';
-      document.getElementById('widthUnit').value  = saved.wu   || 'feet';
+      document.getElementById('widthUnit').value  = saved.wu   || 'inch';
       document.getElementById('globalRate').value = saved.rate || '';
-      saved.rows.forEach(r => addRow(r));
+      saved.rows.forEach(r => {
+        rowCount++;
+        rows.push({ id: rowCount, len: r.len || '', wid: r.wid || '', qt: r.qt || '1', dir: r.dir || '' });
+      });
+      renderTable();
       return;
     }
   } catch(e) {}
-  addRow(); addRow(); addRow();
+  // Default 1 empty row
+  rowCount = 1;
+  rows = [
+    { id: 1, len: '', wid: '', qt: '1', dir: '' },
+  ];
+  renderTable();
 }
 
+// ─── Invoice Modal ────────────────────────────────────────────────────────────
+function openInvoiceModal() {
+  saveToLocal();
+  // Auto-generate invoice number
+  const today = new Date();
+  const num = 'GGM-' + today.getFullYear().toString().slice(-2) +
+              String(today.getMonth()+1).padStart(2,'0') +
+              String(today.getDate()).padStart(2,'0') + '-' +
+              String(Math.floor(Math.random()*900)+100);
+  document.getElementById('invNumber').value = num;
+  document.getElementById('invoiceModal').classList.add('open');
+}
+
+function closeInvoiceModal() {
+  document.getElementById('invoiceModal').classList.remove('open');
+}
+
+// ─── Generate PDF Invoice ─────────────────────────────────────────────────────
+function generatePDF() {
+  snapshotValues();
+
+  const custName  = document.getElementById('custName').value.trim() || 'Customer';
+  const invNumber = document.getElementById('invNumber').value.trim() || 'GGM-001';
+  const invNotes  = document.getElementById('invNotes').value.trim();
+  const rate      = parseFloat(document.getElementById('globalRate').value) || 0;
+  const lu        = document.getElementById('lengthUnit').value;
+  const wu        = document.getElementById('widthUnit').value;
+
+  // Build row data
+  const unitLabel = (u) => u.charAt(0).toUpperCase() + u.slice(1);
+  let totalFt = 0;
+  const tableData = rows.map((row, idx) => {
+    let ft2 = 0;
+    if (row.dir && parseFloat(row.dir) > 0) {
+      ft2 = parseFloat(row.dir);
+      return [
+        idx + 1,
+        '—', '—', row.qt || '1',
+        ft2.toFixed(4)
+      ];
+    } else {
+      const qt = parseFloat(row.qt) || 1;
+      ft2 = toFeet(row.len, lu) * toFeet(row.wid, wu) * qt;
+      return [
+        idx + 1,
+        row.len ? parseFloat(row.len).toFixed(2) + ' ' + unitLabel(lu) : '—',
+        row.wid ? parseFloat(row.wid).toFixed(2) + ' ' + unitLabel(wu) : '—',
+        qt,
+        ft2.toFixed(4)
+      ];
+    }
+  }).filter((row, idx) => {
+    const ft2 = parseFloat(rows[idx]?.dir) || (toFeet(rows[idx]?.len, lu) * toFeet(rows[idx]?.wid, wu) * (parseFloat(rows[idx]?.qt)||1));
+    totalFt += ft2;
+    return true;
+  });
+
+  // Recalc totalFt cleanly
+  totalFt = 0;
+  rows.forEach(row => {
+    if (row.dir && parseFloat(row.dir) > 0) {
+      totalFt += parseFloat(row.dir);
+    } else {
+      const qt = parseFloat(row.qt) || 1;
+      totalFt += toFeet(row.len, lu) * toFeet(row.wid, wu) * qt;
+    }
+  });
+  const totalPrice = totalFt * rate;
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+
+  const PAGE_W = 210;
+  const MARGIN = 14;
+  const CONTENT_W = PAGE_W - MARGIN * 2;
+
+  // ── Header band ──────────────────────────────────────────────────────────
+  // Deep teal bar
+  doc.setFillColor(21, 79, 92);
+  doc.rect(0, 0, PAGE_W, 38, 'F');
+
+  // Company name
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(20);
+  doc.setTextColor(255, 255, 255);
+  doc.text('Ganesh Granites and Marbles', PAGE_W / 2, 16, { align: 'center' });
+
+  // Tagline
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(200, 230, 235);
+  doc.text('Premium Stone & Marble Solutions', PAGE_W / 2, 23, { align: 'center' });
+
+  // Orange accent line
+  doc.setFillColor(244, 124, 69);
+  doc.rect(0, 35, PAGE_W, 3, 'F');
+
+  // ── Invoice meta ──────────────────────────────────────────────────────────
+  const today = new Date();
+  const dateStr = today.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+
+  doc.setTextColor(21, 79, 92);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.text('INVOICE', MARGIN, 50);
+
+  // Invoice # badge
+  doc.setFillColor(234, 244, 246);
+  doc.roundedRect(MARGIN, 54, 60, 10, 2, 2, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(21, 79, 92);
+  doc.text('INV NO: ' + invNumber, MARGIN + 3, 60.5);
+
+  // Date
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(100, 100, 100);
+  doc.text('Date: ' + dateStr, PAGE_W - MARGIN, 60.5, { align: 'right' });
+
+  // Customer block
+  doc.setFillColor(21, 79, 92);
+  doc.rect(MARGIN, 68, 3, 14, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(100, 100, 100);
+  doc.text('BILLED TO', MARGIN + 6, 74);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(26, 42, 46);
+  doc.text(custName, MARGIN + 6, 81);
+
+  // Rate badge (right side)
+  doc.setFillColor(255, 248, 244);
+  doc.roundedRect(PAGE_W - MARGIN - 55, 68, 55, 14, 2, 2, 'F');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(153, 74, 30);
+  doc.text('Rate per ft²', PAGE_W - MARGIN - 55 + 27.5, 73.5, { align: 'center' });
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.setTextColor(217, 98, 44);
+  doc.text('Rs. ' + rate.toLocaleString('en-IN'), PAGE_W - MARGIN - 55 + 27.5, 80, { align: 'center' });
+
+  // ── Separator ──────────────────────────────────────────────────────────────
+  doc.setDrawColor(200, 221, 224);
+  doc.setLineWidth(0.4);
+  doc.line(MARGIN, 86, PAGE_W - MARGIN, 86);
+
+  // ── Items Table ───────────────────────────────────────────────────────────
+  doc.autoTable({
+    startY: 90,
+    margin: { left: MARGIN, right: MARGIN },
+    head: [['#', 'Length', 'Width', 'Qty', 'Sq. Ft']],
+    body: tableData,
+    styles: {
+      fontSize: 10,
+      cellPadding: { top: 5, bottom: 5, left: 5, right: 5 },
+      font: 'helvetica',
+      textColor: [26, 42, 46],
+      lineColor: [200, 221, 224],
+      lineWidth: 0.3,
+    },
+    headStyles: {
+      fillColor: [26, 107, 122],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 10,
+      halign: 'center',
+    },
+    columnStyles: {
+      0: { halign: 'center', cellWidth: 12, fontStyle: 'bold', textColor: [21, 79, 92] },
+      1: { halign: 'center' },
+      2: { halign: 'center' },
+      3: { halign: 'center', cellWidth: 16 },
+      4: { halign: 'center', fontStyle: 'bold', textColor: [21, 79, 92] },
+    },
+    alternateRowStyles: { fillColor: [247, 251, 252] },
+    tableLineColor: [200, 221, 224],
+    tableLineWidth: 0.3,
+  });
+
+  const afterTable = doc.lastAutoTable.finalY + 6;
+
+  // ── Totals Block ──────────────────────────────────────────────────────────
+  const boxW = 90;
+  const boxX = PAGE_W - MARGIN - boxW;
+
+  // Total sqft row
+  doc.setFillColor(234, 244, 246);
+  doc.roundedRect(boxX, afterTable, boxW, 10, 1.5, 1.5, 'F');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(74, 122, 132);
+  doc.text('Total Sq. Ft', boxX + 5, afterTable + 6.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.setTextColor(21, 79, 92);
+  doc.text(totalFt.toFixed(4) + ' ft²', boxX + boxW - 5, afterTable + 6.5, { align: 'right' });
+
+  // Total amount row
+  const priceY = afterTable + 13;
+  doc.setFillColor(244, 124, 69);
+  doc.roundedRect(boxX, priceY, boxW, 13, 1.5, 1.5, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(255, 255, 255);
+  doc.text('Total Amount', boxX + 5, priceY + 5.5);
+  doc.setFontSize(8);
+  doc.setFont('helvetica', 'normal');
+  doc.text(totalFt.toFixed(2) + ' x Rs.' + rate, boxX + 5, priceY + 10.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(13);
+  doc.text('Rs. ' + totalPrice.toLocaleString('en-IN', { maximumFractionDigits: 2 }), boxX + boxW - 5, priceY + 9, { align: 'right' });
+
+  // ── Notes ──────────────────────────────────────────────────────────────────
+  if (invNotes) {
+    const notesY = priceY + 20;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 100, 100);
+    doc.text('NOTES', MARGIN, notesY);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.setTextColor(60, 60, 60);
+    doc.text(invNotes, MARGIN, notesY + 6, { maxWidth: CONTENT_W - boxW - 10 });
+  }
+
+  // ── Footer ─────────────────────────────────────────────────────────────────
+  const footerY = 285;
+  doc.setFillColor(21, 79, 92);
+  doc.rect(0, footerY, PAGE_W, 12, 'F');
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(180, 220, 225);
+  doc.text('Thank you for your business!', PAGE_W / 2, footerY + 5, { align: 'center' });
+  doc.setTextColor(130, 185, 195);
+  doc.setFontSize(7);
+  doc.text('Ganesh Granites and Marbles  •  Premium Stone & Marble Solutions', PAGE_W / 2, footerY + 9.5, { align: 'center' });
+
+  // ── Save PDF ───────────────────────────────────────────────────────────────
+  const fileName = `Invoice_${invNumber}_${custName.replace(/\s+/g, '_')}.pdf`;
+  doc.save(fileName);
+
+  closeInvoiceModal();
+
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
 loadSaved();
 </script>
 </body>
